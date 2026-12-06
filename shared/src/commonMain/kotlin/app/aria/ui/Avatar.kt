@@ -3,7 +3,7 @@ package app.aria.ui
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -14,6 +14,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -155,7 +156,7 @@ private fun PhotoAvatar(bmp: ImageBitmap, speaking: Boolean, listening: Boolean,
                 bitmap = b,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alignment = Alignment(0f, -0.75f),
+                alignment = BiasAlignment(0f, -0.75f),
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     val sc = (1.04f + breath * 0.012f + pulse * 0.004f) * lean
                     scaleX = sc
