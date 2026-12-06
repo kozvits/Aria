@@ -1,10 +1,19 @@
 package app.aria.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import app.aria.AvatarPhotos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -44,6 +53,8 @@ import kotlinx.coroutines.isActive
 import kotlin.random.Random
 
 /*
+ * Аватар. По умолчанию показываются фото (слоты lingerie / casual / business, см. AvatarPhotos);
+ * если фото для слота нет или режим фото выключен, рисуется векторная ассистентка ниже.
  * Векторная ассистентка: слои рисуются на Canvas, поэтому одинаково работает на Windows и Android.
  * Это рабочая заглушка с анимацией (дыхание, моргание, мимика по настроению, движение губ при речи,
  * плавная смена одежды). Если захотите более «живую» графику — заменить нужно только этот файл
@@ -84,8 +95,81 @@ private fun lerpFace(a: Face, b: Face, t: Float) = Face(
     mix(a.blush, b.blush, t), mix(a.shadow, b.shadow, t), lerp(a.lip, b.lip, t),
 )
 
+private sealed interface PhotoState {
+    data object Loading : PhotoState
+    data object Missing : PhotoState
+    data class Ready(val bmp: ImageBitmap) : PhotoState
+}
+
 @Composable
 fun Avatar(
+    mood: Mood,
+    outfit: Outfit,
+    speaking: Boolean,
+    listening: Boolean,
+    thinking: Boolean,
+    usePhotos: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    var drawVector = !usePhotos
+    if (usePhotos) {
+        val revision = AvatarPhotos.revision
+        val state by produceState<PhotoState>(PhotoState.Loading, outfit, revision) {
+            val bmp = withContext(Dispatchers.Default) { AvatarPhotos.load(outfit) }
+            value = if (bmp != null) PhotoState.Ready(bmp) else PhotoState.Missing
+        }
+        when (val st = state) {
+            is PhotoState.Ready -> PhotoAvatar(st.bmp, speaking, listening, modifier)
+            PhotoState.Loading -> Box(modifier)
+            PhotoState.Missing -> drawVector = true
+        }
+    }
+    if (drawVector) VectorAvatar(mood, outfit, speaking, listening, thinking, modifier)
+}
+
+/** Фото «оживает» дыханием, лёгким покачиванием и пульсацией при речи; смена одежды — плавное перекрёстное затухание. */
+@Composable
+private fun PhotoAvatar(bmp: ImageBitmap, speaking: Boolean, listening: Boolean, modifier: Modifier) {
+    val idle = rememberInfiniteTransition(label = "photoIdle")
+    val breath by idle.animateFloat(
+        0f, 1f, infiniteRepeatable(tween(4200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pb",
+    )
+    val sway by idle.animateFloat(
+        -1f, 1f, infiniteRepeatable(tween(9000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "ps",
+    )
+    var pulse by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(speaking) {
+        if (speaking) {
+            while (isActive) {
+                animate(pulse, Random.nextFloat(), animationSpec = tween(Random.nextInt(90, 180))) { v, _ -> pulse = v }
+            }
+        } else {
+            animate(pulse, 0f, animationSpec = tween(220)) { v, _ -> pulse = v }
+        }
+    }
+    val lean by animateFloatAsState(if (listening) 1.03f else 1f, tween(500), label = "lean")
+
+    Box(modifier.clipToBounds()) {
+        Crossfade(targetState = bmp, animationSpec = tween(700), label = "outfitPhoto") { b ->
+            Image(
+                bitmap = b,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment(0f, -0.75f),
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    val sc = (1.04f + breath * 0.012f + pulse * 0.004f) * lean
+                    scaleX = sc
+                    scaleY = sc
+                    rotationZ = sway * 0.35f
+                    translationY = -breath * 4f - pulse * 3f
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun VectorAvatar(
     mood: Mood,
     outfit: Outfit,
     speaking: Boolean,

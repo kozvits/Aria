@@ -4,12 +4,15 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Application
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +47,14 @@ actual fun writeTextFile(path: String, text: String) {
 }
 
 actual fun nowMillis(): Long = System.currentTimeMillis()
+
+actual fun readFileBytes(path: String): ByteArray? = File(path).takeIf { it.isFile }?.readBytes()
+
+actual fun loadBundledAvatar(name: String): ByteArray? =
+    runCatching { AndroidEnv.app.assets.open("avatar/$name").use { it.readBytes() } }.getOrNull()
+
+actual fun decodeImage(bytes: ByteArray): ImageBitmap? =
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
 
 actual fun createRecorder(): Recorder = AndroidRecorder()
 actual fun createSystemTts(): SystemTts = AndroidTts()

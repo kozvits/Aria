@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.aria.AssistantController
+import app.aria.AvatarPhotos
 import app.aria.Outfit
 import app.aria.ProviderType
 import app.aria.TtsEngine
@@ -107,6 +108,19 @@ fun SettingsScreen(ui: UiState, c: AssistantController, pal: Palette, onBack: ()
                     Pill(o.title, d.prefs.outfitOverride == o, pal) { c.updatePrefs { it.copy(outfitOverride = o) } }
                 }
             }
+
+            // ------------------------------------------------ фото
+            Header("Фото ассистентки", pal)
+            SwitchRow("Показывать фото вместо рисованного аватара", d.prefs.avatarPhotos, pal) { v ->
+                c.updatePrefs { it.copy(avatarPhotos = v) }
+            }
+            Text(
+                "Слоты по одежде: lingerie.jpg (режим «Флирт»), casual.jpg («Общение»), business.jpg («Работа»; если нет, берётся casual). " +
+                    "Свои фото на Windows: положите файлы (jpg, png, webp) в папку ${AvatarPhotos.userDir()} и нажмите «Обновить фото». " +
+                    "На Android фото вшиваются в androidApp/src/main/assets/avatar.",
+                color = pal.muted, fontSize = 12.sp,
+            )
+            Button(onClick = { AvatarPhotos.reset() }) { Text("Обновить фото") }
 
             // ------------------------------------------------ голос
             Header("Голос", pal)

@@ -1,5 +1,7 @@
 package app.aria
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.loadImageBitmap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +44,14 @@ actual fun writeTextFile(path: String, text: String) {
 }
 
 actual fun nowMillis(): Long = System.currentTimeMillis()
+
+actual fun readFileBytes(path: String): ByteArray? = File(path).takeIf { it.isFile }?.readBytes()
+
+actual fun loadBundledAvatar(name: String): ByteArray? =
+    Thread.currentThread().contextClassLoader?.getResourceAsStream("avatar/$name")?.use { it.readBytes() }
+
+actual fun decodeImage(bytes: ByteArray): ImageBitmap? =
+    runCatching { loadImageBitmap(ByteArrayInputStream(bytes)) }.getOrNull()
 
 actual fun createRecorder(): Recorder = DesktopRecorder()
 actual fun createSystemTts(): SystemTts = WindowsTts()

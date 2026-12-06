@@ -19,7 +19,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Aria"
             packageVersion = "1.0.0"
-            description = "Aria Voice Assistant"
+            description = "Голосовая виртуальная ассистентка"
             // includeAllModules — чтобы в установщик попали TLS-провайдеры и javax.sound без ручного списка модулей
             includeAllModules = true
             windows {

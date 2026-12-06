@@ -48,6 +48,7 @@ data class Preferences(
     val userName: String = "",
     val temperature: Double = 0.85,
     val useTemperature: Boolean = true,
+    val avatarPhotos: Boolean = true,
     val adultConfirmed: Boolean = false,
     val updatedAt: Long = 0,
 )
