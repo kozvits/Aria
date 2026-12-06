@@ -18,7 +18,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Package MSI + EXE
         shell: bash
-        run: ./gradlew :desktopApp:packageMsi :desktopApp:packageExe --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew :desktopApp:packageMsi :desktopApp:packageExe --no-daemon --console=plain 2>&1 | tee build.log
+      - name: Show Gradle errors as annotations
+        if: failure()
+        shell: bash
+        run: |
+          msg=$(grep -E '^e: |What went wrong|Execution failed|error:' -A2 build.log | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Gradle errors::${msg}"
       - uses: actions/upload-artifact@v4
         with:
           name: Aria-Windows
@@ -36,7 +44,16 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Assemble debug APK
-        run: ./gradlew :androidApp:assembleDebug --no-daemon
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :androidApp:assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+      - name: Show Gradle errors as annotations
+        if: failure()
+        shell: bash
+        run: |
+          msg=$(grep -E '^e: |What went wrong|Execution failed|error:' -A2 build.log | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Gradle errors::${msg}"
       - uses: actions/upload-artifact@v4
         with:
           name: Aria-Android-debug
